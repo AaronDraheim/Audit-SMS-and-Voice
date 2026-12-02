@@ -1,13 +1,6 @@
-#add Hardware Token
-<#Disclaimer
-The sample scripts are not supported under any Microsoft standard support program or service.
-The sample scripts are provided AS IS without warranty of any kind. Microsoft further disclaims all implied warranties
-including, without limitation, any implied warranties of merchantability or of fitness for a particular purpose.
-The entire risk arising out of the use or performance of the sample scripts and documentation remains with you.
-In no event shall Microsoft, its authors, or anyone else involved in the creation, production, or delivery of the scripts
-be liable for any damages whatsoever (including, without limitation, damages for loss of business profits, business interruption,
-loss of business information, or other pecuniary loss) arising out of the use of or inability to use the sample scripts or
-documentation, even if Microsoft has been advised of the possibility of such damages.
+<#
+Disclaimer
+The sample scripts are not supported under any Microsoft standard support program or service. The sample scripts are provided AS IS without warranty of any kind. Microsoft further disclaims all implied warranties including, without limitation, any implied warranties of merchantability or of fitness for a particular purpose. The entire risk arising out of the use or performance of the sample scripts and documentation remains with you. In no event shall Microsoft, its authors, or anyone else involved in the creation, production, or delivery of the scripts be liable for any damages whatsoever (including, without limitation, damages for loss of business profits, business interruption, loss of business information, or other pecuniary loss) arising out of the use of or inability to use the sample scripts or documentation, even if Microsoft has been advised of the possibility of such damages.
 #>
 
 param(
@@ -63,6 +56,7 @@ function Disconnect-GraphSession {
 function Connect-GraphSession {
     Disconnect-GraphSession
     Write-Host "`nConnecting to Microsoft Graph..." -ForegroundColor Cyan
+
     try {
         Connect-MgGraph -Scopes @(
             'User.Read.All',
@@ -130,10 +124,60 @@ function Get-TenantSmsPolicyState {
 }
 
 # =========================
-function Get-RegistrationBool {param($RegistrationRecord,[string]$Lower,[string]$Pascal)if ($null -eq $RegistrationRecord) { return $false }if ($RegistrationRecord.PSObject.Properties.Name -contains $Lower -and $null -ne $RegistrationRecord.$Lower) { return [bool]$RegistrationRecord.$Lower }if ($RegistrationRecord.PSObject.Properties.Name -contains $Pascal -and $null -ne $RegistrationRecord.$Pascal) { return [bool]$RegistrationRecord.$Pascal }return $false}
-function Get-RegistrationMethods {param($RegistrationRecord)if ($null -eq $RegistrationRecord) { return @() }if ($RegistrationRecord.PSObject.Properties.Name -contains 'methodsRegistered' -and $null -ne $RegistrationRecord.methodsRegistered) { return @($RegistrationRecord.methodsRegistered) }if ($RegistrationRecord.PSObject.Properties.Name -contains 'MethodsRegistered' -and $null -ne $RegistrationRecord.MethodsRegistered) { return @($RegistrationRecord.MethodsRegistered) }return @()}
-function Test-StringPatternMatch {param([Parameter()][object[]]$Values = @(),[Parameter()][string[]]$Patterns = @())foreach ($value in @($Values)) {$text = [string]$value;foreach ($pattern in @($Patterns)) {if ($text -match $pattern) { return $true }}}return $false}
-function Get-SecurityQuestionStatus {param($RegistrationRecord,[bool]$ModernSecurityQuestionFound)$registered = $ModernSecurityQuestionFound;if (-not $registered -and $null -ne $RegistrationRecord) {$methods = Get-RegistrationMethods -RegistrationRecord $RegistrationRecord;foreach ($m in @($methods)) {if ([string]$m -match 'security' -or [string]$m -match 'question') {$registered = $true;break}}}return [PSCustomObject]@{SecurityQuestionsRegistered = $registered}}
+# HELPER FUNCTIONS
+# =========================
+function Get-RegistrationBool {
+    param($RegistrationRecord, [string]$Lower, [string]$Pascal)
+
+    if ($null -eq $RegistrationRecord) { return $false }
+    if ($RegistrationRecord.PSObject.Properties.Name -contains $Lower -and $null -ne $RegistrationRecord.$Lower) { return [bool]$RegistrationRecord.$Lower }
+    if ($RegistrationRecord.PSObject.Properties.Name -contains $Pascal -and $null -ne $RegistrationRecord.$Pascal) { return [bool]$RegistrationRecord.$Pascal }
+    return $false
+}
+
+function Get-RegistrationMethods {
+    param($RegistrationRecord)
+
+    if ($null -eq $RegistrationRecord) { return @() }
+    if ($RegistrationRecord.PSObject.Properties.Name -contains 'methodsRegistered' -and $null -ne $RegistrationRecord.methodsRegistered) { return @($RegistrationRecord.methodsRegistered) }
+    if ($RegistrationRecord.PSObject.Properties.Name -contains 'MethodsRegistered' -and $null -ne $RegistrationRecord.MethodsRegistered) { return @($RegistrationRecord.MethodsRegistered) }
+    return @()
+}
+
+function Test-StringPatternMatch {
+    param(
+        [Parameter()][object[]]$Values = @(),
+        [Parameter()][string[]]$Patterns = @()
+    )
+
+    foreach ($value in @($Values)) {
+        $text = [string]$value
+        foreach ($pattern in @($Patterns)) {
+            if ($text -match $pattern) { return $true }
+        }
+    }
+    return $false
+}
+
+function Get-SecurityQuestionStatus {
+    param($RegistrationRecord, [bool]$ModernSecurityQuestionFound)
+
+    $registered = $ModernSecurityQuestionFound
+    if (-not $registered -and $null -ne $RegistrationRecord) {
+        $methods = Get-RegistrationMethods -RegistrationRecord $RegistrationRecord
+        foreach ($m in @($methods)) {
+            if ([string]$m -match 'security' -or [string]$m -match 'question') {
+                $registered = $true
+                break
+            }
+        }
+    }
+
+    return [PSCustomObject]@{
+        SecurityQuestionsRegistered = $registered
+    }
+}
+
 function Get-SampleSize {
     while ($true) {
         $inputValue = Read-Host "Enter number of users to sample"
@@ -151,6 +195,7 @@ function Get-SampleSize {
         Write-Host "Enter a whole number greater than 0." -ForegroundColor Red
     }
 }
+
 function Get-DomainFilter {
     while ($true) {
         Write-Host ""
@@ -158,7 +203,7 @@ function Get-DomainFilter {
         Write-Host "Examples:"
         Write-Host "  contoso.com"
         Write-Host "  contoso.com,fabrikam.com"
-        Write-Host "  *   (all domains / no filter)"
+        Write-Host "  * (all domains / no filter)"
         $inputValue = Read-Host "Enter UPN domain filter"
 
         if ([string]::IsNullOrWhiteSpace($inputValue) -or $inputValue -eq '*') {
@@ -177,6 +222,7 @@ function Get-DomainFilter {
         Write-Host "Enter one or more valid domains, or * for all." -ForegroundColor Red
     }
 }
+
 function Get-UpnFilter {
     while ($true) {
         Write-Host ""
@@ -184,7 +230,7 @@ function Get-UpnFilter {
         Write-Host "Examples:"
         Write-Host "  user1@contoso.com"
         Write-Host "  user1@contoso.com,user2@contoso.com"
-        Write-Host "  *   (cancel / none)"
+        Write-Host "  * (cancel / none)"
         $inputValue = Read-Host "Enter one or more specific UPNs"
 
         if ([string]::IsNullOrWhiteSpace($inputValue) -or $inputValue -eq '*') {
@@ -203,13 +249,58 @@ function Get-UpnFilter {
         Write-Host "Enter one or more valid UPNs, or * to cancel." -ForegroundColor Red
     }
 }
-function Get-UserPhoneSummary {param([Parameter()][object[]]$PhoneMethods = @())$phoneTypes = [System.Collections.Generic.List[string]]::new();$phoneNumbers = [System.Collections.Generic.List[string]]::new();$hasMobile = $false;$hasAlternateMobile = $false;$hasOffice = $false;foreach ($phone in @($PhoneMethods)) {$phoneType = $null;if ($phone.PSObject.Properties.Name -contains 'PhoneType' -and $null -ne $phone.PhoneType) {$phoneType = [string]$phone.PhoneType}elseif ($phone.PSObject.Properties.Name -contains 'AdditionalProperties' -and $null -ne $phone.AdditionalProperties -and $phone.AdditionalProperties.ContainsKey('phoneType')) {$phoneType = [string]$phone.AdditionalProperties['phoneType']}elseif ($script:PhoneTypeMap.ContainsKey([string]$phone.Id)) {$phoneType = $script:PhoneTypeMap[[string]$phone.Id]}if ([string]::IsNullOrWhiteSpace($phoneType)) {$phoneType = 'Unknown'}$phoneTypes.Add($phoneType);switch ($phoneType) {'mobile' {$hasMobile = $true}'alternateMobile' {$hasAlternateMobile = $true}'office' {$hasOffice = $true}}if ($phone.PSObject.Properties.Name -contains 'PhoneNumber' -and -not [string]::IsNullOrWhiteSpace([string]$phone.PhoneNumber)) {$phoneNumbers.Add([string]$phone.PhoneNumber)}}$phoneAccessMode = if ($hasMobile) { 'SMS and voice call (mobile)' } elseif ($hasAlternateMobile -or $hasOffice) { 'Voice call only' } else { 'None' };return [PSCustomObject]@{PhoneTypes = $(if ($phoneTypes.Count -gt 0) { ($phoneTypes | Sort-Object -Unique) -join '; ' } else { 'None' });PhoneNumbers = $(if ($phoneNumbers.Count -gt 0) { ($phoneNumbers | Sort-Object -Unique) -join '; ' } else { '' });PhoneAccessMode = $phoneAccessMode}}
+
+function Get-UserPhoneSummary {
+    param([Parameter()][object[]]$PhoneMethods = @())
+
+    $phoneTypes = [System.Collections.Generic.List[string]]::new()
+    $phoneNumbers = [System.Collections.Generic.List[string]]::new()
+    $hasMobile = $false
+    $hasAlternateMobile = $false
+    $hasOffice = $false
+
+    foreach ($phone in @($PhoneMethods)) {
+        $phoneType = $null
+        if ($phone.PSObject.Properties.Name -contains 'PhoneType' -and $null -ne $phone.PhoneType) {
+            $phoneType = [string]$phone.PhoneType
+        }
+        elseif ($phone.PSObject.Properties.Name -contains 'AdditionalProperties' -and $null -ne $phone.AdditionalProperties -and $phone.AdditionalProperties.ContainsKey('phoneType')) {
+            $phoneType = [string]$phone.AdditionalProperties['phoneType']
+        }
+        elseif ($script:PhoneTypeMap.ContainsKey([string]$phone.Id)) {
+            $phoneType = $script:PhoneTypeMap[[string]$phone.Id]
+        }
+
+        if ([string]::IsNullOrWhiteSpace($phoneType)) { $phoneType = 'Unknown' }
+        $phoneTypes.Add($phoneType)
+
+        switch ($phoneType) {
+            'mobile'          { $hasMobile = $true }
+            'alternateMobile' { $hasAlternateMobile = $true }
+            'office'          { $hasOffice = $true }
+        }
+
+        if ($phone.PSObject.Properties.Name -contains 'PhoneNumber' -and -not [string]::IsNullOrWhiteSpace([string]$phone.PhoneNumber)) {
+            $phoneNumbers.Add([string]$phone.PhoneNumber)
+        }
+    }
+
+    $phoneAccessMode = if ($hasMobile) { 'SMS and voice call (mobile)' }
+                       elseif ($hasAlternateMobile -or $hasOffice) { 'Voice call only' }
+                       else { 'None' }
+
+    return [PSCustomObject]@{
+        PhoneTypes      = $(if ($phoneTypes.Count -gt 0) { ($phoneTypes | Sort-Object -Unique) -join '; ' } else { 'None' })
+        PhoneNumbers    = $(if ($phoneNumbers.Count -gt 0) { ($phoneNumbers | Sort-Object -Unique) -join '; ' } else { '' })
+        PhoneAccessMode = $phoneAccessMode
+    }
+}
+
 function Get-SmsMfaCapability {
     param(
         $RegistrationRecord,
         [bool]$MobilePhoneRegisteredLive
     )
-
 
     $isMfaCapable    = Get-RegistrationBool -RegistrationRecord $RegistrationRecord -Lower 'isMfaCapable' -Pascal 'IsMfaCapable'
     $isMfaRegistered = Get-RegistrationBool -RegistrationRecord $RegistrationRecord -Lower 'isMfaRegistered' -Pascal 'IsMfaRegistered'
@@ -235,24 +326,160 @@ function Get-SmsMfaCapability {
 
 function Get-UserPhoneMethods {
     param([Parameter(Mandatory = $true)][string]$UserId)
+
     try {
         return @(Get-MgUserAuthenticationPhoneMethod -UserId $UserId -ErrorAction Stop)
     }
     catch {
         return @()
     }
-}	
+}
 
-function Get-UserAuthMethodInventory {param([Parameter(Mandatory = $true)][string]$UserId,[Parameter()][object[]]$PhoneMethods = @())$methodNames = [System.Collections.Generic.List[string]]::new();$countableMethodNames = [System.Collections.Generic.List[string]]::new();$modernSQ = $false;$mobileRegistered = $false;$fido2Found = $false;$hardwareOathFound = $false;try {$methods = @(Get-MgUserAuthenticationMethod -UserId $UserId -ErrorAction Stop);foreach ($method in $methods) {$odataType = $null;if ($method.PSObject.Properties.Name -contains 'AdditionalProperties' -and $null -ne $method.AdditionalProperties -and $method.AdditionalProperties.ContainsKey('@odata.type')) {$odataType = [string]$method.AdditionalProperties['@odata.type']}elseif ($method.PSObject.Properties.Name -contains '@odata.type') {$odataType = [string]$method.'@odata.type'}switch ($odataType) {'#microsoft.graph.microsoftAuthenticatorAuthenticationMethod' {$methodNames.Add('Microsoft Authenticator');$countableMethodNames.Add('Microsoft Authenticator')}'#microsoft.graph.passwordlessMicrosoftAuthenticatorAuthenticationMethod' {$methodNames.Add('Authenticator (passwordless)');$countableMethodNames.Add('Authenticator (passwordless)')}'#microsoft.graph.fido2AuthenticationMethod' {$methodNames.Add('FIDO2 security key');$countableMethodNames.Add('FIDO2 security key');$fido2Found = $true}'#microsoft.graph.hardwareOathAuthenticationMethod' {$methodNames.Add('Hardware OATH token');$countableMethodNames.Add('Hardware OATH token');$hardwareOathFound = $true}'#microsoft.graph.windowsHelloForBusinessAuthenticationMethod' {$methodNames.Add('Windows Hello for Business');$countableMethodNames.Add('Windows Hello for Business')}'#microsoft.graph.softwareOathAuthenticationMethod' {$methodNames.Add('Software OATH');$countableMethodNames.Add('Software OATH')}'#microsoft.graph.emailAuthenticationMethod' {$methodNames.Add('Email');$countableMethodNames.Add('Email')}'#microsoft.graph.temporaryAccessPassAuthenticationMethod' {$methodNames.Add('Temporary Access Pass');$countableMethodNames.Add('Temporary Access Pass')}'#microsoft.graph.platformCredentialAuthenticationMethod' {$methodNames.Add('Passkey (platform credential)');$countableMethodNames.Add('Passkey (platform credential)')}'#microsoft.graph.securityQuestionAuthenticationMethod' {$methodNames.Add('Security questions');$countableMethodNames.Add('Security questions');$modernSQ = $true}'#microsoft.graph.phoneAuthenticationMethod' {}}}}catch {}if (-not $fido2Found) {try {$fido2Methods = @(Get-MgUserAuthenticationFido2Method -UserId $UserId -ErrorAction Stop);if (@($fido2Methods).Count -gt 0) {$methodNames.Add('FIDO2 security key');$countableMethodNames.Add('FIDO2 security key')}}catch {}}if (-not $hardwareOathFound) {try {$hardwareOathResponse = Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/users/$UserId/authentication/hardwareOathMethods" -OutputType PSObject -ErrorAction Stop;$hardwareOathMethods = @();if ($null -ne $hardwareOathResponse.value) {$hardwareOathMethods = @($hardwareOathResponse.value)}elseif ($null -ne $hardwareOathResponse) {$hardwareOathMethods = @($hardwareOathResponse)}if (@($hardwareOathMethods).Count -gt 0) {$methodNames.Add('Hardware OATH token');$countableMethodNames.Add('Hardware OATH token')}}catch {}}foreach ($phone in @($PhoneMethods)) {$phoneType = $null;if ($phone.PSObject.Properties.Name -contains 'PhoneType' -and $null -ne $phone.PhoneType) {$phoneType = [string]$phone.PhoneType}elseif ($phone.PSObject.Properties.Name -contains 'AdditionalProperties' -and $null -ne $phone.AdditionalProperties -and $phone.AdditionalProperties.ContainsKey('phoneType')) {$phoneType = [string]$phone.AdditionalProperties['phoneType']}elseif ($script:PhoneTypeMap.ContainsKey([string]$phone.Id)) {$phoneType = $script:PhoneTypeMap[[string]$phone.Id]}switch ($phoneType) {'mobile' {$methodNames.Add('Phone call (mobile)');$countableMethodNames.Add('Phone call (mobile)');$mobileRegistered = $true}'alternateMobile' {$methodNames.Add('Phone call (alternate mobile)')}'office' {$methodNames.Add('Phone call (office)')}default {$methodNames.Add('Phone');$countableMethodNames.Add('Phone')}}}$uniqueCountableMethods = @($countableMethodNames | Sort-Object -Unique);return [PSCustomObject]@{AllRegisteredAuthMethods = ($methodNames | Sort-Object -Unique) -join '; ';ModernSecurityQuestion = $modernSQ;MobilePhoneRegistered = $mobileRegistered;CountableRegisteredAuthMethods = ($uniqueCountableMethods -join '; ');CountableRegisteredAuthMethodCount = $uniqueCountableMethods.Count;HasTwoOrMoreCountableAuthMethods = ($uniqueCountableMethods.Count -ge 2)}}
+function Get-UserAuthMethodInventory {
+    param(
+        [Parameter(Mandatory = $true)][string]$UserId,
+        [Parameter()][object[]]$PhoneMethods = @()
+    )
+
+    # methodNames = every method found (informational).
+    # countableMethodNames = only methods that count toward Migration Ready.
+    # SMS/voice (all phone types), Email, Temporary Access Pass and Security questions are NOT countable.
+    $methodNames = [System.Collections.Generic.List[string]]::new()
+    $countableMethodNames = [System.Collections.Generic.List[string]]::new()
+    $modernSQ = $false
+    $mobileRegistered = $false
+    $fido2Found = $false
+    $hardwareOathFound = $false
+
+    try {
+        $methods = @(Get-MgUserAuthenticationMethod -UserId $UserId -ErrorAction Stop)
+
+        foreach ($method in $methods) {
+            $odataType = $null
+            if ($method.PSObject.Properties.Name -contains 'AdditionalProperties' -and $null -ne $method.AdditionalProperties -and $method.AdditionalProperties.ContainsKey('@odata.type')) {
+                $odataType = [string]$method.AdditionalProperties['@odata.type']
+            }
+            elseif ($method.PSObject.Properties.Name -contains '@odata.type') {
+                $odataType = [string]$method.'@odata.type'
+            }
+
+            switch ($odataType) {
+                '#microsoft.graph.microsoftAuthenticatorAuthenticationMethod' {
+                    $methodNames.Add('Microsoft Authenticator')
+                    $countableMethodNames.Add('Microsoft Authenticator')
+                }
+                '#microsoft.graph.passwordlessMicrosoftAuthenticatorAuthenticationMethod' {
+                    $methodNames.Add('Authenticator (passwordless)')
+                    $countableMethodNames.Add('Authenticator (passwordless)')
+                }
+                '#microsoft.graph.fido2AuthenticationMethod' {
+                    $methodNames.Add('FIDO2 security key')
+                    $countableMethodNames.Add('FIDO2 security key')
+                    $fido2Found = $true
+                }
+                '#microsoft.graph.hardwareOathAuthenticationMethod' {
+                    $methodNames.Add('Hardware OATH token')
+                    $countableMethodNames.Add('Hardware OATH token')
+                    $hardwareOathFound = $true
+                }
+                '#microsoft.graph.windowsHelloForBusinessAuthenticationMethod' {
+                    $methodNames.Add('Windows Hello for Business')
+                    $countableMethodNames.Add('Windows Hello for Business')
+                }
+                '#microsoft.graph.softwareOathAuthenticationMethod' {
+                    $methodNames.Add('Software OATH')
+                    $countableMethodNames.Add('Software OATH')
+                }
+                '#microsoft.graph.emailAuthenticationMethod' {
+                    $methodNames.Add('Email')
+                }
+                '#microsoft.graph.temporaryAccessPassAuthenticationMethod' {
+                    $methodNames.Add('Temporary Access Pass')
+                }
+                '#microsoft.graph.platformCredentialAuthenticationMethod' {
+                    $methodNames.Add('Passkey (platform credential)')
+                    $countableMethodNames.Add('Passkey (platform credential)')
+                }
+                '#microsoft.graph.securityQuestionAuthenticationMethod' {
+                    $methodNames.Add('Security questions')
+                    $modernSQ = $true
+                }
+                '#microsoft.graph.phoneAuthenticationMethod' { }
+            }
+        }
+    }
+    catch { }
+
+    if (-not $fido2Found) {
+        try {
+            $fido2Methods = @(Get-MgUserAuthenticationFido2Method -UserId $UserId -ErrorAction Stop)
+            if (@($fido2Methods).Count -gt 0) {
+                $methodNames.Add('FIDO2 security key')
+                $countableMethodNames.Add('FIDO2 security key')
+            }
+        }
+        catch { }
+    }
+
+    if (-not $hardwareOathFound) {
+        try {
+            $hardwareOathResponse = Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/users/$UserId/authentication/hardwareOathMethods" -OutputType PSObject -ErrorAction Stop
+            $hardwareOathMethods = @()
+            if ($null -ne $hardwareOathResponse.value) {
+                $hardwareOathMethods = @($hardwareOathResponse.value)
+            }
+            elseif ($null -ne $hardwareOathResponse) {
+                $hardwareOathMethods = @($hardwareOathResponse)
+            }
+            if (@($hardwareOathMethods).Count -gt 0) {
+                $methodNames.Add('Hardware OATH token')
+                $countableMethodNames.Add('Hardware OATH token')
+            }
+        }
+        catch { }
+    }
+
+    foreach ($phone in @($PhoneMethods)) {
+        $phoneType = $null
+        if ($phone.PSObject.Properties.Name -contains 'PhoneType' -and $null -ne $phone.PhoneType) {
+            $phoneType = [string]$phone.PhoneType
+        }
+        elseif ($phone.PSObject.Properties.Name -contains 'AdditionalProperties' -and $null -ne $phone.AdditionalProperties -and $phone.AdditionalProperties.ContainsKey('phoneType')) {
+            $phoneType = [string]$phone.AdditionalProperties['phoneType']
+        }
+        elseif ($script:PhoneTypeMap.ContainsKey([string]$phone.Id)) {
+            $phoneType = $script:PhoneTypeMap[[string]$phone.Id]
+        }
+
+        # Phone methods (SMS/voice) are listed but never counted toward Migration Ready.
+        switch ($phoneType) {
+            'mobile' {
+                $methodNames.Add('Phone call (mobile)')
+                $mobileRegistered = $true
+            }
+            'alternateMobile' { $methodNames.Add('Phone call (alternate mobile)') }
+            'office'          { $methodNames.Add('Phone call (office)') }
+            default           { $methodNames.Add('Phone') }
+        }
+    }
+
+    $uniqueCountableMethods = @($countableMethodNames | Sort-Object -Unique)
+
+    return [PSCustomObject]@{
+        AllRegisteredAuthMethods           = ($methodNames | Sort-Object -Unique) -join '; '
+        ModernSecurityQuestion             = $modernSQ
+        MobilePhoneRegistered              = $mobileRegistered
+        CountableRegisteredAuthMethods     = ($uniqueCountableMethods -join '; ')
+        CountableRegisteredAuthMethodCount = $uniqueCountableMethods.Count
+        HasTwoOrMoreCountableAuthMethods   = ($uniqueCountableMethods.Count -ge 2)
+    }
+}
 
 function Get-PerUserMfaState {
     param([Parameter(Mandatory = $true)][string]$UserId)
+
     try {
-        $req = Invoke-MgGraphRequest `
-            -Method GET `
-            -Uri "https://graph.microsoft.com/beta/users/$UserId/authentication/requirements" `
-            -OutputType PSObject `
-            -ErrorAction Stop
+        $req = Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/users/$UserId/authentication/requirements" -OutputType PSObject -ErrorAction Stop
         if ($null -ne $req.perUserMfaState) {
             return [string]$req.perUserMfaState
         }
@@ -262,25 +489,96 @@ function Get-PerUserMfaState {
         return 'Unavailable'
     }
 }
-function Resolve-AuthMethodName { param([string]$Method) switch ($Method) { 'push' { return 'Microsoft Authenticator notification' } 'sms' { return 'SMS' } 'voiceMobile' { return 'Phone call (mobile)' } 'voiceAlternateMobile' { return 'Phone call (alternate mobile)' } 'voiceOffice' { return 'Phone call (office)' } 'oath' { return 'OATH token' } 'unknownFutureValue' { return 'Unknown future value' } 'Unavailable' { return 'Unavailable' } default { return $Method } } }
-function Get-UserSignInMethodView { param([Parameter(Mandatory = $true)][string]$UserId) $result = [PSCustomObject]@{ SignInMode = 'Unknown'; UserDefaultSignInMethod = 'Unavailable'; SystemPreferredEnabled = $null }; try { $prefs = Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/users/$UserId/authentication/signInPreferences" -OutputType PSObject -ErrorAction Stop; $isSystemPreferred = $null; $userMethod = $null; if ($prefs.PSObject.Properties.Name -contains 'isSystemPreferredAuthenticationMethodEnabled') { $isSystemPreferred = $prefs.isSystemPreferredAuthenticationMethodEnabled } elseif ($prefs.PSObject.Properties.Name -contains 'IsSystemPreferredAuthenticationMethodEnabled') { $isSystemPreferred = $prefs.IsSystemPreferredAuthenticationMethodEnabled } elseif ($prefs.PSObject.Properties.Name -contains 'AdditionalProperties' -and $null -ne $prefs.AdditionalProperties -and $prefs.AdditionalProperties.ContainsKey('isSystemPreferredAuthenticationMethodEnabled')) { $isSystemPreferred = $prefs.AdditionalProperties['isSystemPreferredAuthenticationMethodEnabled'] }; if ($prefs.PSObject.Properties.Name -contains 'userPreferredMethodForSecondaryAuthentication') { $userMethod = $prefs.userPreferredMethodForSecondaryAuthentication } elseif ($prefs.PSObject.Properties.Name -contains 'UserPreferredMethodForSecondaryAuthentication') { $userMethod = $prefs.UserPreferredMethodForSecondaryAuthentication } elseif ($prefs.PSObject.Properties.Name -contains 'AdditionalProperties' -and $null -ne $prefs.AdditionalProperties -and $prefs.AdditionalProperties.ContainsKey('userPreferredMethodForSecondaryAuthentication')) { $userMethod = $prefs.AdditionalProperties['userPreferredMethodForSecondaryAuthentication'] }; if ($null -ne $isSystemPreferred) { $result.SystemPreferredEnabled = [bool]$isSystemPreferred }; if (-not [string]::IsNullOrWhiteSpace([string]$userMethod)) { $result.UserDefaultSignInMethod = Resolve-AuthMethodName -Method ([string]$userMethod) }; if ($isSystemPreferred -eq $true) { $result.SignInMode = 'SystemPreferred' } elseif ($null -ne $isSystemPreferred -and $isSystemPreferred -eq $false) { $result.SignInMode = 'UserPreferred' } } catch { } return $result }
+
+function Resolve-AuthMethodName {
+    param([string]$Method)
+
+    switch ($Method) {
+        'push'                 { return 'Microsoft Authenticator notification' }
+        'sms'                  { return 'SMS' }
+        'voiceMobile'          { return 'Phone call (mobile)' }
+        'voiceAlternateMobile' { return 'Phone call (alternate mobile)' }
+        'voiceOffice'          { return 'Phone call (office)' }
+        'oath'                 { return 'OATH token' }
+        'unknownFutureValue'   { return 'Unknown future value' }
+        'Unavailable'          { return 'Unavailable' }
+        default                { return $Method }
+    }
+}
+
+function Get-UserSignInMethodView {
+    param([Parameter(Mandatory = $true)][string]$UserId)
+
+    $result = [PSCustomObject]@{
+        SignInMode              = 'Unknown'
+        UserDefaultSignInMethod = 'Unavailable'
+        SystemPreferredEnabled  = $null
+    }
+
+    try {
+        $prefs = Invoke-MgGraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/users/$UserId/authentication/signInPreferences" -OutputType PSObject -ErrorAction Stop
+
+        $isSystemPreferred = $null
+        $userMethod = $null
+
+        if ($prefs.PSObject.Properties.Name -contains 'isSystemPreferredAuthenticationMethodEnabled') {
+            $isSystemPreferred = $prefs.isSystemPreferredAuthenticationMethodEnabled
+        }
+        elseif ($prefs.PSObject.Properties.Name -contains 'IsSystemPreferredAuthenticationMethodEnabled') {
+            $isSystemPreferred = $prefs.IsSystemPreferredAuthenticationMethodEnabled
+        }
+        elseif ($prefs.PSObject.Properties.Name -contains 'AdditionalProperties' -and $null -ne $prefs.AdditionalProperties -and $prefs.AdditionalProperties.ContainsKey('isSystemPreferredAuthenticationMethodEnabled')) {
+            $isSystemPreferred = $prefs.AdditionalProperties['isSystemPreferredAuthenticationMethodEnabled']
+        }
+
+        if ($prefs.PSObject.Properties.Name -contains 'userPreferredMethodForSecondaryAuthentication') {
+            $userMethod = $prefs.userPreferredMethodForSecondaryAuthentication
+        }
+        elseif ($prefs.PSObject.Properties.Name -contains 'UserPreferredMethodForSecondaryAuthentication') {
+            $userMethod = $prefs.UserPreferredMethodForSecondaryAuthentication
+        }
+        elseif ($prefs.PSObject.Properties.Name -contains 'AdditionalProperties' -and $null -ne $prefs.AdditionalProperties -and $prefs.AdditionalProperties.ContainsKey('userPreferredMethodForSecondaryAuthentication')) {
+            $userMethod = $prefs.AdditionalProperties['userPreferredMethodForSecondaryAuthentication']
+        }
+
+        if ($null -ne $isSystemPreferred) {
+            $result.SystemPreferredEnabled = [bool]$isSystemPreferred
+        }
+
+        if (-not [string]::IsNullOrWhiteSpace([string]$userMethod)) {
+            $result.UserDefaultSignInMethod = Resolve-AuthMethodName -Method ([string]$userMethod)
+        }
+
+        if ($isSystemPreferred -eq $true) {
+            $result.SignInMode = 'SystemPreferred'
+        }
+        elseif ($null -ne $isSystemPreferred -and $isSystemPreferred -eq $false) {
+            $result.SignInMode = 'UserPreferred'
+        }
+    }
+    catch { }
+
+    return $result
+}
 
 function Get-TargetedUsers {
     param([Parameter(Mandatory = $true)][string[]]$UpnFilter)
+
     $users = [System.Collections.Generic.List[object]]::new()
+
     foreach ($upn in @($UpnFilter)) {
         try {
             $u = Get-MgUser -UserId $upn -Property Id,DisplayName,UserPrincipalName,Mail,AccountEnabled -ErrorAction Stop
-            if ($null -ne $u) {
-                $users.Add($u)
-            }
+            if ($null -ne $u) { $users.Add($u) }
         }
         catch {
-            Write-Host "Unable to find user $upn : $($_.Exception.Message)" -ForegroundColor Yellow
+            Write-Host "Unable to find user $upn - $($_.Exception.Message)" -ForegroundColor Yellow
         }
     }
+
     return @($users)
 }
+
 function Get-RegistrationLookup {
     param(
         [string]$Mode,
@@ -313,6 +611,7 @@ function Get-RegistrationLookup {
 
     return $registrationLookup
 }
+
 function Export-AuditResults {
     param(
         [Parameter(Mandatory = $true)][object[]]$Results,
@@ -321,7 +620,11 @@ function Export-AuditResults {
         [string[]]$DomainFilter = @(),
         [string[]]$UpnFilter = @()
     )
-    if (@($Results).Count -eq 0) { Write-Host "No results to export." -ForegroundColor Yellow; return }
+
+    if (@($Results).Count -eq 0) {
+        Write-Host "No results to export." -ForegroundColor Yellow
+        return
+    }
 
     if (-not (Test-Path $OutputFolder)) {
         New-Item -Path $OutputFolder -ItemType Directory -Force | Out-Null
@@ -339,7 +642,7 @@ function Export-AuditResults {
         'AllDomains'
     }
 
-    $baseName = "AuthAudit_${AccountScope}_${safeModeLabel}_${scopeLabel}_$timestamp"
+    $baseName = "AuthAudit_$($AccountScope)_$($safeModeLabel)_$($scopeLabel)_$timestamp"
 
     if ($UseExcel) {
         $xlsxPath = Join-Path $OutputFolder "$baseName.xlsx"
@@ -356,14 +659,14 @@ function Export-AuditResults {
     else {
         $csvPath = Join-Path $OutputFolder "$baseName.csv"
         $Results | Export-Csv -Path $csvPath -NoTypeInformation -Encoding UTF8
-
         Write-Host "`nImportExcel module not found. Exported CSV: $csvPath" -ForegroundColor Yellow
-
     }
+
     $txtPath = Join-Path $OutputFolder "$baseName.txt"
     $Results | Format-List * | Out-String -Width 4096 | Set-Content -Path $txtPath -Encoding UTF8
     Write-Host "Exported text: $txtPath" -ForegroundColor Green
 }
+
 function Run-Audit {
     param(
         [string]$Mode = 'Full',
@@ -478,25 +781,46 @@ function Run-Audit {
         }
 
         try {
-            $perUserMfa = Get-PerUserMfaState -UserId $user.Id
-            $phones     = Get-UserPhoneMethods -UserId $user.Id
+            $perUserMfa   = Get-PerUserMfaState -UserId $user.Id
+            $phones       = Get-UserPhoneMethods -UserId $user.Id
             $phoneSummary = Get-UserPhoneSummary -PhoneMethods @($phones)
-            $authInv    = Get-UserAuthMethodInventory -UserId $user.Id -PhoneMethods @($phones)
-            $sqStatus   = Get-SecurityQuestionStatus -RegistrationRecord $reg -ModernSecurityQuestionFound $authInv.ModernSecurityQuestion
-            $smsCap     = Get-SmsMfaCapability -RegistrationRecord $reg -MobilePhoneRegisteredLive $authInv.MobilePhoneRegistered
-            $signInView = Get-UserSignInMethodView -UserId $user.Id
+            $authInv      = Get-UserAuthMethodInventory -UserId $user.Id -PhoneMethods @($phones)
+            $sqStatus     = Get-SecurityQuestionStatus -RegistrationRecord $reg -ModernSecurityQuestionFound $authInv.ModernSecurityQuestion
+            $smsCap       = Get-SmsMfaCapability -RegistrationRecord $reg -MobilePhoneRegisteredLive $authInv.MobilePhoneRegistered
+            $signInView   = Get-UserSignInMethodView -UserId $user.Id
         }
         catch {
             Write-Host "Failed processing $($user.UserPrincipalName): $($_.Exception.Message)" -ForegroundColor Red
             continue
         }
 
-$results.Add([PSCustomObject]@{UserPrincipalName = $user.UserPrincipalName;Email = $user.Mail;AccountEnabled = $user.AccountEnabled;Domain = $(if ($user.UserPrincipalName -match '@') { $user.UserPrincipalName.Split('@')[-1] } else { '' });PerUserMfaState = $perUserMfa;SignInMode = $signInView.SignInMode;UserDefaultSignInMethod = $signInView.UserDefaultSignInMethod;SystemPreferredEnabled = $signInView.SystemPreferredEnabled;IsMfaRegistered = $smsCap.IsMfaRegistered;IsMfaCapable = $smsCap.IsMfaCapable;TenantSmsPolicyState = $tenantSms.SmsPolicyState;MobilePhoneRegistered = $smsCap.MobilePhoneRegistered;SmsMfaLikelyAvailable = $smsCap.SmsMfaLikelyAvailable;SecurityQuestionsRegistered = $sqStatus.SecurityQuestionsRegistered;AllRegisteredAuthMethods = $authInv.AllRegisteredAuthMethods;CountableRegisteredAuthMethodCount = $authInv.CountableRegisteredAuthMethodCount;'Migration Ready' = $authInv.HasTwoOrMoreCountableAuthMethods;PhoneTypes = $phoneSummary.PhoneTypes;PhoneAccessMode = $phoneSummary.PhoneAccessMode})
+        $results.Add([PSCustomObject]@{
+            UserPrincipalName                  = $user.UserPrincipalName
+            Email                              = $user.Mail
+            AccountEnabled                     = $user.AccountEnabled
+            Domain                             = $(if ($user.UserPrincipalName -match '@') { $user.UserPrincipalName.Split('@')[-1] } else { '' })
+            PerUserMfaState                    = $perUserMfa
+            SignInMode                         = $signInView.SignInMode
+            UserDefaultSignInMethod            = $signInView.UserDefaultSignInMethod
+            SystemPreferredEnabled             = $signInView.SystemPreferredEnabled
+            IsMfaRegistered                    = $smsCap.IsMfaRegistered
+            IsMfaCapable                       = $smsCap.IsMfaCapable
+            TenantSmsPolicyState               = $tenantSms.SmsPolicyState
+            MobilePhoneRegistered              = $smsCap.MobilePhoneRegistered
+            SmsMfaLikelyAvailable              = $smsCap.SmsMfaLikelyAvailable
+            SecurityQuestionsRegistered        = $sqStatus.SecurityQuestionsRegistered
+            AllRegisteredAuthMethods           = $authInv.AllRegisteredAuthMethods
+            CountableRegisteredAuthMethods     = $authInv.CountableRegisteredAuthMethods
+            CountableRegisteredAuthMethodCount = $authInv.CountableRegisteredAuthMethodCount
+            'Migration Ready'                  = $authInv.HasTwoOrMoreCountableAuthMethods
+            PhoneTypes                         = $phoneSummary.PhoneTypes
+            PhoneAccessMode                    = $phoneSummary.PhoneAccessMode
+        })
     }
 
     Write-Progress -Activity "Auditing Users" -Completed
 
-$sorted = @($results | Sort-Object UserPrincipalName)
+    $sorted = @($results | Sort-Object UserPrincipalName)
 
     Export-AuditResults `
         -Results @($sorted) `
@@ -553,7 +877,6 @@ function Show-AuditSubMenu {
 # =========================
 # MAIN MENU
 # =========================
-# =========================
 :mainLoop while ($true) {
     Write-Host "`n===== MAIN MENU =====" -ForegroundColor Cyan
     Write-Host "1. Disconnect / Reconnect Microsoft Graph"
@@ -577,3 +900,4 @@ function Show-AuditSubMenu {
         }
     }
 }
+
